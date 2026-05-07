@@ -37,6 +37,8 @@ interface LabState {
   updateContainer: (id: string, updates: Partial<ContainerState>) => void;
   selectContainer: (id: string | null) => void;
 
+  toggleHeating: (containerId: string) => void;
+
   addChemicalToContainer: (containerId: string, chemicalId: string, volume: number) => void;
   pourContainer: (sourceId: string, targetId: string, tiltAngle: number, deltaTime: number) => void;
 
@@ -95,6 +97,12 @@ export const useLabStore = create<LabState>()(
 
       selectContainer: (id) => set({ selectedContainerId: id }),
 
+      toggleHeating: (id) => {
+        set((state) => ({
+          containers: state.containers.map((c) => c.id === id ? { ...c, isHeating: !c.isHeating } : c)
+        }));
+      },
+
       addChemicalToContainer: (containerId, chemicalId, volume) => {
         const { chemicals, engine, containers } = get();
         const chemical = chemicals.find((c) => c.id === chemicalId);
@@ -140,12 +148,11 @@ export const useLabStore = create<LabState>()(
 
         if (!source || !target || source.contents.length === 0) return;
 
-        // Hydrodynamics
         const totalVolume = source.contents.reduce((s, c) => s + c.volume, 0);
         const height = MixtureUtils.calculateLiquidHeight(totalVolume, source.type, source.capacity);
         const velocity = MixtureUtils.calculateFlowVelocity(height);
 
-        const POUR_THRESHOLD = 0.6; // Radians (~34 degrees)
+        const POUR_THRESHOLD = 0.6;
         const flowRateMLPerSec = velocity * 0.0001 * Math.sin(Math.max(0, tiltAngle - POUR_THRESHOLD)) * 1_000_000;
 
         const volumeToTransfer = Math.min(flowRateMLPerSec * deltaTime, totalVolume);
@@ -182,7 +189,6 @@ export const useLabStore = create<LabState>()(
                   }
               });
 
-              // Thermodynamic mixing
               const chemMap = new Map(chemicals.map(ch => [ch.id, ch]));
               const sourceMass = MixtureUtils.calculateTotalMass(transferredContents, chemMap);
               const targetMass = MixtureUtils.calculateTotalMass(c.contents, chemMap);
