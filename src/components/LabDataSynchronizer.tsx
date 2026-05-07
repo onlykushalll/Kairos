@@ -20,22 +20,24 @@ export function LabDataSynchronizer() {
         const rawChemicals = await chemRes.json();
         const rawReactions = await reactRes.json();
 
-        // Transform hazards and solubility from JSON string to object/array
-        const chemicals: ChemicalData[] = rawChemicals.map((c: any) => ({
-          ...c,
-          hazards: JSON.parse(c.hazards),
-          solubility: JSON.parse(c.solubility),
-        }));
+        if (Array.isArray(rawChemicals) && Array.isArray(rawReactions)) {
+          const chemicals: ChemicalData[] = rawChemicals.map((c: any) => ({
+            ...c,
+            hazards: typeof c.hazards === 'string' ? JSON.parse(c.hazards) : c.hazards,
+            solubility: typeof c.solubility === 'string' ? JSON.parse(c.solubility) : c.solubility,
+          }));
 
-        // Transform reaction conditions from JSON string
-        const reactions: ReactionData[] = rawReactions.map((r: any) => ({
-          ...r,
-          conditions: JSON.parse(r.conditions),
-        }));
+          const reactions: ReactionData[] = rawReactions.map((r: any) => ({
+            ...r,
+            conditions: typeof r.conditions === 'string' ? JSON.parse(r.conditions) : r.conditions,
+          }));
 
-        setChemicals(chemicals);
-        setReactions(reactions);
-        initEngine();
+          setChemicals(chemicals);
+          setReactions(reactions);
+          initEngine();
+        } else {
+          console.warn("API returned invalid data format:", { rawChemicals, rawReactions });
+        }
       } catch (err) {
         console.error("Failed to sync lab data:", err);
       }
