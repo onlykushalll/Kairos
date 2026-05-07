@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Chemical {
+  id                  String   @id @default(cuid())
+  name                String   @unique
+  formula             String
+  molarMass           Float    // g/mol
+  density             Float    // g/mL
+  specificHeatCapacity Float   @default(4.18) // J/(g·K)
+  surfaceTension      Float    @default(0.072) // N/m
+  vaporPressure       Float    @default(0) // kPa at 25°C
+  boilingPoint        Float    @default(100) // °C
+  meltingPoint        Float    @default(0) // °C
+  hexColor            String   @default("#4488ff")
+  stateAtSTP          String   @default("liquid") // solid, liquid, gas
+  hazards             String   @default("[]") // JSON array of GHS hazard codes
+  solubility          String   @default("{}") // JSON object: { chemicalId: g/100mL }
+  refractiveIndex     Float    @default(1.33)
+  viscosity           Float    @default(1.0) // mPa·s
+  category            String   @default("reagent") // reagent, acid, base, salt, organic, indicator, solvent
+  description         String   @default("")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  reactants ReactionReactant[]
+  products  ReactionProduct[]
+}
+
+model Reaction {
+  id           String   @id @default(cuid())
+  name         String
+  equation     String   // balanced equation string
+  deltaH       Float    @default(0) // kJ/mol (negative = exothermic)
+  reactionType String   @default("synthesis") // synthesis, decomposition, single_replacement, double_replacement, combustion, acid_base, redox, precipitation
+  isReversible Boolean  @default(false)
+  conditions   String   @default("{}") // JSON: { catalyst, temperature, pressure }
+  description  String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reactants ReactionReactant[]
+  products  ReactionProduct[]
+}
+
+model ReactionReactant {
+  id          String   @id @default(cuid())
+  reactionId  String
+  chemicalId  String
+  coefficient Int      @default(1)
+  isLimiting  Boolean  @default(false)
+
+  reaction Reaction @relation(fields: [reactionId], references: [id], onDelete: Cascade)
+  chemical Chemical @relation(fields: [chemicalId], references: [id])
+
+  @@unique([reactionId, chemicalId])
+}
+
+model ReactionProduct {
+  id          String   @id @default(cuid())
+  reactionId  String
+  chemicalId  String
+  coefficient Int      @default(1)
+
+  reaction Reaction @relation(fields: [reactionId], references: [id], onDelete: Cascade)
+  chemical Chemical @relation(fields: [chemicalId], references: [id])
+
+  @@unique([reactionId, chemicalId])
+}
+
+model LabState {
+  id        String   @id @default(cuid())
+  name      String   @default("default")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  containers LabContainerState[]
+}
+
+model LabContainerState {
+  id          String   @id @default(cuid())
+  labStateId  String
+  containerId String   // unique container identifier
+  type        String   @default("beaker") // beaker, flask, test_tube, erlenmeyer, graduated_cylinder
+  positionX   Float    @default(0)
+  positionY   Float    @default(0)
+  positionZ   Float    @default(0)
+  rotationX   Float    @default(0)
+  rotationY   Float    @default(0)
+  rotationZ   Float    @default(0)
+  capacity    Float    @default(250) // mL
+  contents    String   @default("[]") // JSON array of { chemicalId, volume, moles }
+  temperature Float    @default(25) // °C
+  pressure    Float    @default(101.325) // kPa
+  isHeating   Boolean  @default(false)
+  isBroken    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  labState LabState @relation(fields: [labStateId], references: [id], onDelete: Cascade)
+
+  @@unique([labStateId, containerId])
+}
