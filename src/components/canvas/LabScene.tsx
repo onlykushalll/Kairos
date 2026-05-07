@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect } from "react";
+import React, { Suspense, useEffect, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import {
   OrbitControls,
@@ -17,15 +17,37 @@ import { LabDataSynchronizer } from "../LabDataSynchronizer";
 
 export function LabScene() {
   const containers = useLabStore((s) => s.containers);
+  const chemicals = useLabStore((s) => s.chemicals);
   const stepSimulation = useLabStore((s) => s.stepSimulation);
   const addContainer = useLabStore((s) => s.addContainer);
+  const addChemicalToContainer = useLabStore((s) => s.addChemicalToContainer);
+  const selectContainer = useLabStore((s) => s.selectContainer);
+
+  const initialized = useRef(false);
 
   useEffect(() => {
-    if (containers.length === 0) {
-      addContainer("beaker", [-0.2, 0.2, 0]);
-      addContainer("beaker", [0.2, 0.2, 0]);
+    if (!initialized.current && chemicals.length > 0) {
+      initialized.current = true;
+
+      // Create demo beakers
+      addContainer("beaker", [-0.2, 0.1, 0]);
+      addContainer("beaker", [0.2, 0.1, 0]);
     }
-  }, []);
+  }, [chemicals, addContainer]);
+
+  // Once containers are created, add chemicals to them
+  useEffect(() => {
+    if (containers.length === 2 && chemicals.length > 0 && containers[0].contents.length === 0) {
+      const na = chemicals.find(c => c.formula === "Na");
+      const hcl = chemicals.find(c => c.formula === "HCl");
+
+      if (na) addChemicalToContainer(containers[0].id, na.id, 50); // 50mL of Sodium (solid approximation)
+      if (hcl) addChemicalToContainer(containers[1].id, hcl.id, 100); // 100mL of HCl
+
+      // Auto-select first beaker for HUD visibility
+      selectContainer(containers[1].id);
+    }
+  }, [containers, chemicals, addChemicalToContainer, selectContainer]);
 
   return (
     <div className="w-full h-full bg-[#050505] overflow-hidden relative">
