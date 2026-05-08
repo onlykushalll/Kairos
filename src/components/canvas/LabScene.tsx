@@ -28,23 +28,19 @@ export function LabScene() {
   useEffect(() => {
     if (!initialized.current && chemicals.length > 0) {
       initialized.current = true;
-
-      // Create demo beakers
       addContainer("beaker", [-0.2, 0.1, 0]);
       addContainer("beaker", [0.2, 0.1, 0]);
     }
   }, [chemicals, addContainer]);
 
-  // Once containers are created, add chemicals to them
   useEffect(() => {
     if (containers.length === 2 && chemicals.length > 0 && containers[0].contents.length === 0) {
       const na = chemicals.find(c => c.formula === "Na");
       const hcl = chemicals.find(c => c.formula === "HCl");
 
-      if (na) addChemicalToContainer(containers[0].id, na.id, 50); // 50mL of Sodium (solid approximation)
-      if (hcl) addChemicalToContainer(containers[1].id, hcl.id, 100); // 100mL of HCl
+      if (na) addChemicalToContainer(containers[0].id, na.id, 50);
+      if (hcl) addChemicalToContainer(containers[1].id, hcl.id, 100);
 
-      // Auto-select first beaker for HUD visibility
       selectContainer(containers[1].id);
     }
   }, [containers, chemicals, addChemicalToContainer, selectContainer]);
@@ -53,16 +49,20 @@ export function LabScene() {
     <div className="w-full h-full bg-[#050505] overflow-hidden relative">
       <LabDataSynchronizer />
 
-      <Canvas shadows dpr={[1, 2]}>
-        <PerspectiveCamera makeDefault position={[0, 0.5, 1.2]} fov={45} />
-        <OrbitControls
-          makeDefault
-          minPolarAngle={0}
-          maxPolarAngle={Math.PI / 2.1}
-          target={[0, 0.1, 0]}
-        />
+      <Suspense fallback={
+        <div className="absolute inset-0 flex items-center justify-center text-white font-mono uppercase tracking-widest text-sm z-50">
+          Loading Laboratory Simulation...
+        </div>
+      }>
+        <Canvas shadows dpr={[1, 2]}>
+          <PerspectiveCamera makeDefault position={[0, 0.5, 1.2]} fov={45} />
+          <OrbitControls
+            makeDefault
+            minPolarAngle={0}
+            maxPolarAngle={Math.PI / 2.1}
+            target={[0, 0.1, 0]}
+          />
 
-        <Suspense fallback={null}>
           <Environment preset="city" />
 
           <Physics gravity={[0, -9.81, 0]}>
@@ -80,8 +80,8 @@ export function LabScene() {
             blur={2.5}
             far={1}
           />
-        </Suspense>
-      </Canvas>
+        </Canvas>
+      </Suspense>
 
       <Loader />
 
