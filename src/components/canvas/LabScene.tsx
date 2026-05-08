@@ -1,11 +1,10 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import {
   OrbitControls,
   PerspectiveCamera,
-  Environment,
   ContactShadows,
   Loader
 } from "@react-three/drei";
@@ -49,7 +48,7 @@ export function LabScene() {
     <div className="w-full h-full bg-[#050505] overflow-hidden relative">
       <LabDataSynchronizer />
 
-      {/* Emergency Bypass: Direct rendering without complex wrappers to ensure visibility */}
+      {/* Emergency Bypass: Removed Suspense and Stage for instant render */}
       <Canvas shadows dpr={[1, 2]}>
         <PerspectiveCamera makeDefault position={[0, 0.5, 1.2]} fov={45} />
         <OrbitControls
@@ -59,26 +58,24 @@ export function LabScene() {
           target={[0, 0.1, 0]}
         />
 
-        <ambientLight intensity={0.5} />
-        <pointLight position={[10, 10, 10]} intensity={1} />
+        <ambientLight intensity={1.5} />
+        <pointLight position={[10, 10, 10]} intensity={2} />
+        <pointLight position={[-10, -10, -10]} intensity={0.5} />
 
-        <Suspense fallback={null}>
-          <Environment preset="city" />
-          <Physics gravity={[0, -9.81, 0]}>
-            <LabBench />
-            {containers.map((container) => (
-              <Beaker key={container.id} container={container} />
-            ))}
-          </Physics>
+        <Physics gravity={[0, -9.81, 0]}>
+          <LabBench />
+          {containers.map((container) => (
+            <Beaker key={container.id} container={container} />
+          ))}
+        </Physics>
 
-          <ContactShadows
-            position={[0, 0, 0]}
-            opacity={0.4}
-            scale={10}
-            blur={2.5}
-            far={1}
-          />
-        </Suspense>
+        <ContactShadows
+          position={[0, 0, 0]}
+          opacity={0.4}
+          scale={10}
+          blur={2.5}
+          far={1}
+        />
       </Canvas>
 
       <Loader />
