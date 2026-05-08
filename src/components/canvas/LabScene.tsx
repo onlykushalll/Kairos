@@ -49,25 +49,23 @@ export function LabScene() {
     <div className="w-full h-full bg-[#050505] overflow-hidden relative">
       <LabDataSynchronizer />
 
-      <Suspense fallback={
-        <div className="absolute inset-0 flex items-center justify-center text-white font-mono uppercase tracking-widest text-sm z-50">
-          Loading Laboratory Simulation...
-        </div>
-      }>
-        <Canvas shadows dpr={[1, 2]}>
-          <PerspectiveCamera makeDefault position={[0, 0.5, 1.2]} fov={45} />
-          <OrbitControls
-            makeDefault
-            minPolarAngle={0}
-            maxPolarAngle={Math.PI / 2.1}
-            target={[0, 0.1, 0]}
-          />
+      {/* Emergency Bypass: Direct rendering without complex wrappers to ensure visibility */}
+      <Canvas shadows dpr={[1, 2]}>
+        <PerspectiveCamera makeDefault position={[0, 0.5, 1.2]} fov={45} />
+        <OrbitControls
+          makeDefault
+          minPolarAngle={0}
+          maxPolarAngle={Math.PI / 2.1}
+          target={[0, 0.1, 0]}
+        />
 
+        <ambientLight intensity={0.5} />
+        <pointLight position={[10, 10, 10]} intensity={1} />
+
+        <Suspense fallback={null}>
           <Environment preset="city" />
-
           <Physics gravity={[0, -9.81, 0]}>
             <LabBench />
-
             {containers.map((container) => (
               <Beaker key={container.id} container={container} />
             ))}
@@ -80,8 +78,8 @@ export function LabScene() {
             blur={2.5}
             far={1}
           />
-        </Canvas>
-      </Suspense>
+        </Suspense>
+      </Canvas>
 
       <Loader />
 
