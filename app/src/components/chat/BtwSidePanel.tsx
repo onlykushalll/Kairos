@@ -142,10 +142,10 @@ export function BtwSidePanel() {
               onChange={(e) => setBtwModel(e.target.value)}
               className="bg-kairos-bg-deep/80 text-kairos-text border border-kairos-border/40 rounded px-2 py-1 text-xs focus:outline-none focus:border-kairos-accent/50 cursor-pointer max-w-[150px]"
             >
-              <option value="auto">Auto-Select</option>
-              <option value="zai-glm-4.7">GLM 4.7</option>
-              <option value="openai/gpt-oss-120b">GPT-OSS 120B</option>
-              <option value="mistral-large-latest">Mistral Large</option>
+              <option value="auto" className="bg-kairos-bg-deep text-kairos-text">Auto-Select</option>
+              <option value="zai-glm-4.7" className="bg-kairos-bg-deep text-kairos-text">GLM 4.7</option>
+              <option value="openai/gpt-oss-120b" className="bg-kairos-bg-deep text-kairos-text">GPT-OSS 120B</option>
+              <option value="mistral-large-latest" className="bg-kairos-bg-deep text-kairos-text">Mistral Large</option>
             </select>
           </div>
 
