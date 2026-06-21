@@ -1,0 +1,52 @@
+# Environment variables
+.env
+.env.*
+
+# Python caches and builds
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.tox/
+.venv/
+venv/
+env/
+
+# Node/Vite dependencies and builds
+node_modules/
+dist/
+dist-electron/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# KAIROS release builds and apps
+KAIROS_App/
+*.exe
+*.dll
+*.dat
+*.bin
+*.pak
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
+
+# Database files
+*.db
+
+# Model directories (binary weights)
+models/
+local_models/
+
+# AI files and Agent logs
+app/.agents/
+struggles.md
+user_memory.md
+custom_instructions.md
+context.md
+working_models.md
