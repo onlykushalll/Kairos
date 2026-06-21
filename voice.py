@@ -192,7 +192,7 @@ class VoiceOutput:
         self.current_key_idx = 0
         self.voice_id_cache = {}
 
-        logger.info("[Voice] Output initialized (ElevenLabs Voice Clone | Online edge-tts Fallback | Local ChatterboxTTS Fallback)")
+        logger.info("[Voice] Output initialized (ElevenLabs Voice Clone | Online edge-tts Fallback | Local ChatterboxTurboTTS Fallback)")
 
     def _get_or_create_elevenlabs_voice(self, api_key: str) -> str:
         """Get the ID of the 'Jarvis' voice, or programmatically create it from jarvis_ref.mp3 if it doesn't exist."""
@@ -275,17 +275,39 @@ class VoiceOutput:
             return False
 
     def _init_local_model(self):
-        """Lazy load the local ChatterboxTTS model and locate our reference audio."""
+        """Lazy load the local Jarvis voice clone model (ChatterboxTurboTTS)..."""
         if self.local_model is not None:
             return
 
         if not CHATTERBOX_AVAILABLE:
             raise RuntimeError("chatterbox-tts is not available for offline voice cloning.")
 
-        logger.info("[Voice] Loading local Jarvis voice clone model (ChatterboxTTS)...")
-        from chatterbox import ChatterboxTTS
+        # Monkeypatch librosa.load and librosa.resample to force float32 output
+        # to prevent PyTorch Double vs Float tensor type mismatch crashes in s3tokenizer
+        try:
+            import librosa
+            import numpy as np
 
-        self.local_model = ChatterboxTTS.from_pretrained(device="cpu")
+            if not hasattr(librosa, "_original_load"):
+                librosa._original_load = librosa.load
+                def _patched_load(*args, **kwargs):
+                    wav, sr = librosa._original_load(*args, **kwargs)
+                    return wav.astype(np.float32), sr
+                librosa.load = _patched_load
+
+            if not hasattr(librosa, "_original_resample"):
+                librosa._original_resample = librosa.resample
+                def _patched_resample(*args, **kwargs):
+                    wav = librosa._original_resample(*args, **kwargs)
+                    return wav.astype(np.float32)
+                librosa.resample = _patched_resample
+        except Exception as e:
+            logger.warning(f"[Voice] Failed to apply librosa float32 patch: {e}")
+
+        logger.info("[Voice] Loading local Jarvis voice clone model (ChatterboxTurboTTS)...")
+        from chatterbox.tts_turbo import ChatterboxTurboTTS
+
+        self.local_model = ChatterboxTurboTTS.from_pretrained(device="cpu")
         if not os.path.exists(self.ref_voice_path):
             raise FileNotFoundError(f"Reference voice not found at {self.ref_voice_path}. Please record/copy it.")
 
@@ -362,7 +384,7 @@ class VoiceOutput:
                     except Exception:
                         pass
 
-        # ─── 2. Attempt Offline ChatterboxTTS Voice Cloning (Tertiary Fallback) ─
+        # ─── 2. Attempt Offline ChatterboxTurboTTS Voice Cloning (Tertiary Fallback) ─
         if CHATTERBOX_AVAILABLE:
             tmp_path = None
             try:
