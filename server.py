@@ -1108,6 +1108,11 @@ class WebSocketSession:
                 elif msg_type == "cancel_message":
                     self._cancelled = True
                     self.executor.abort_active_process()
+                    try:
+                        from voice import VoiceOutput
+                        VoiceOutput.stop_all()
+                    except Exception as ve:
+                        logger.error(f"[Server] Failed to stop TTS playback on cancel: {ve}")
 
                 elif msg_type == "btw_message":
                     history = payload.get("history", [])
