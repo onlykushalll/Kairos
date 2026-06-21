@@ -182,9 +182,97 @@ class VoiceOutput:
         
         # Local model state (loaded lazily to save startup time & RAM)
         self.local_model = None
-        self.ref_voice_path = None
+        
+        # Determine paths
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        self.ref_voice_path = os.path.join(base_dir, "models", "jarvis_ref.mp3")
 
-        logger.info("[Voice] Output initialized (Local Jarvis Voice Clone Primary | Online edge-tts Fallback)")
+        # ElevenLabs configuration
+        self.api_keys = [k.strip() for k in os.environ.get("ELEVENLABS_KEYS", "").split(",") if k.strip()]
+        self.current_key_idx = 0
+        self.voice_id_cache = {}
+
+        logger.info("[Voice] Output initialized (ElevenLabs Voice Clone | Online edge-tts Fallback | Local ChatterboxTTS Fallback)")
+
+    def _get_or_create_elevenlabs_voice(self, api_key: str) -> str:
+        """Get the ID of the 'Jarvis' voice, or programmatically create it from jarvis_ref.mp3 if it doesn't exist."""
+        if api_key in self.voice_id_cache:
+            return self.voice_id_cache[api_key]
+
+        import requests
+
+        headers = {"xi-api-key": api_key}
+        logger.info("[Voice] Querying ElevenLabs voices...")
+        try:
+            r = requests.get("https://api.elevenlabs.io/v1/voices", headers=headers, timeout=10)
+            r.raise_for_status()
+            voices_data = r.json()
+            for voice_item in voices_data.get("voices", []):
+                if voice_item.get("name") == "Jarvis":
+                    voice_id = voice_item.get("voice_id")
+                    self.voice_id_cache[api_key] = voice_id
+                    logger.info(f"[Voice] Found existing ElevenLabs Jarvis voice: {voice_id}")
+                    return voice_id
+        except Exception as e:
+            logger.warning(f"[Voice] Failed to query ElevenLabs voices: {e}")
+
+        # If we got here, it doesn't exist, so upload it
+        if not os.path.exists(self.ref_voice_path):
+            raise FileNotFoundError(f"Reference voice not found at {self.ref_voice_path}. Cannot create ElevenLabs voice clone.")
+
+        logger.info("[Voice] Programmatically creating ElevenLabs Jarvis voice clone from local reference audio...")
+        try:
+            with open(self.ref_voice_path, "rb") as audio_file:
+                files = {
+                    "files": ("jarvis_ref.mp3", audio_file, "audio/mpeg")
+                }
+                data = {
+                    "name": "Jarvis",
+                    "description": "Custom cloned Jarvis voice"
+                }
+                r = requests.post("https://api.elevenlabs.io/v1/voices/add", headers=headers, data=data, files=files, timeout=30)
+                r.raise_for_status()
+                voice_id = r.json().get("voice_id")
+                self.voice_id_cache[api_key] = voice_id
+                logger.info(f"[Voice] Successfully cloned ElevenLabs Jarvis voice: {voice_id}")
+                return voice_id
+        except Exception as e:
+            logger.error(f"[Voice] Failed to clone voice on ElevenLabs: {e}")
+            raise
+
+    def _generate_speech_elevenlabs(self, api_key: str, voice_id: str, text: str, output_path: str) -> bool:
+        """Call ElevenLabs API to generate MP3 audio."""
+        import requests
+
+        headers = {
+            "xi-api-key": api_key,
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "text": text,
+            "model_id": "eleven_monolingual_v1",
+            "voice_settings": {
+                "stability": 0.5,
+                "similarity_boost": 0.75
+            }
+        }
+        try:
+            r = requests.post(
+                f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
+                headers=headers,
+                json=payload,
+                timeout=25
+            )
+            if r.status_code == 200:
+                with open(output_path, "wb") as f:
+                    f.write(r.content)
+                return True
+            else:
+                logger.warning(f"[Voice] ElevenLabs API error {r.status_code}: {r.text}")
+                return False
+        except Exception as e:
+            logger.warning(f"[Voice] ElevenLabs API call failed: {e}")
+            return False
 
     def _init_local_model(self):
         """Lazy load the local ChatterboxTTS model and locate our reference audio."""
@@ -198,9 +286,6 @@ class VoiceOutput:
         from chatterbox import ChatterboxTTS
 
         self.local_model = ChatterboxTTS.from_pretrained(device="cpu")
-
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        self.ref_voice_path = os.path.join(base_dir, "models", "jarvis_ref.mp3")
         if not os.path.exists(self.ref_voice_path):
             raise FileNotFoundError(f"Reference voice not found at {self.ref_voice_path}. Please record/copy it.")
 
@@ -225,10 +310,39 @@ class VoiceOutput:
             thread.join()
 
     def _speak_sync(self, text: str):
-        """Synchronous TTS — runs in thread, tries edge-tts first, fallback to ChatterboxTTS."""
+        """Synchronous TTS — runs in thread, tries ElevenLabs, edge-tts, then ChatterboxTTS."""
         self._speaking = True
 
-        # ─── 1. Attempt Online edge-tts (Primary) ───────────────────────────
+        # ─── 0. Attempt ElevenLabs Cloned Voice (Rotator) ───────────────────
+        if self.api_keys:
+            num_keys = len(self.api_keys)
+            for _ in range(num_keys):
+                api_key = self.api_keys[self.current_key_idx]
+                tmp_path = None
+                try:
+                    voice_id = self._get_or_create_elevenlabs_voice(api_key)
+                    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+                        tmp_path = tmp.name
+
+                    success = self._generate_speech_elevenlabs(api_key, voice_id, text, tmp_path)
+                    if success:
+                        self._play_audio_mp3(tmp_path)
+                        self._speaking = False
+                        return  # ElevenLabs success!
+                    else:
+                        raise ValueError("Failed to generate speech with active key.")
+                except Exception as e:
+                    logger.warning(f"[Voice] ElevenLabs error using key index {self.current_key_idx}: {e}. Rotating key...")
+                    self.current_key_idx = (self.current_key_idx + 1) % num_keys
+                finally:
+                    if tmp_path and os.path.exists(tmp_path):
+                        try:
+                            os.unlink(tmp_path)
+                        except Exception:
+                            pass
+            logger.warning("[Voice] All ElevenLabs API keys failed or exhausted. Falling back to edge-tts...")
+
+        # ─── 1. Attempt Online edge-tts (Secondary) ───────────────────────────
         if EDGETTS_AVAILABLE:
             tmp_path = None
             try:
@@ -248,7 +362,7 @@ class VoiceOutput:
                     except Exception:
                         pass
 
-        # ─── 2. Attempt Offline ChatterboxTTS Voice Cloning (Fallback) ─────────
+        # ─── 2. Attempt Offline ChatterboxTTS Voice Cloning (Tertiary Fallback) ─
         if CHATTERBOX_AVAILABLE:
             tmp_path = None
             try:
