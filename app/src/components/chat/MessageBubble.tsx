@@ -11,7 +11,7 @@ export interface MessageBubbleProps {
   index?: number
 }
 
-export function MessageBubble({ message, showLabel = true, index = 0 }: MessageBubbleProps) {
+export function MessageBubble({ message, index = 0 }: MessageBubbleProps) {
   const reduced = useReducedMotion()
   const isUser = message.role === 'user'
   const isAssistant = message.role === 'assistant'
@@ -19,10 +19,10 @@ export function MessageBubble({ message, showLabel = true, index = 0 }: MessageB
   const retryMessage = useKairosStore((s) => s.retryMessage)
 
   return (
-    <div className={cn('flex flex-col w-full', isUser ? 'items-end' : 'items-start')}>
+    <div className={cn('group flex flex-col w-full', isUser ? 'items-end' : 'items-start')}>
       <motion.div
-        initial={reduced ? false : { opacity: 0, y: 8, filter: 'blur(4px)' }}
-        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        initial={reduced ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
         transition={{
           ...kairosTokens.motion.message,
           delay: reduced ? 0 : Math.min(index * kairosTokens.motion.stagger, 0.12),
@@ -43,14 +43,9 @@ export function MessageBubble({ message, showLabel = true, index = 0 }: MessageB
             'max-w-[min(680px,82%)] text-[15px] leading-[1.65]',
             isUser
               ? 'rounded-2xl rounded-br-md border border-kairos-accent/20 bg-gradient-to-br from-kairos-accent/16 to-kairos-accent/[0.05] px-4 py-3 text-kairos-text shadow-[0_2px_8px_-2px_hsl(var(--kairos-accent)/0.18)]'
-              : 'rounded-2xl rounded-bl-md border border-kairos-border/40 bg-kairos-border/10 px-4 py-3 text-kairos-text/92 glass-border'
+              : 'rounded-2xl rounded-bl-md px-4 py-3 text-kairos-text/92'
           )}
         >
-          {isAssistant && showLabel && (
-            <p className="mb-1.5 text-[11px] font-semibold text-kairos-accent/75">
-              Kairos
-            </p>
-          )}
           {hasContent ? (
             <p className="whitespace-pre-wrap break-words">{message.content}</p>
           ) : message.streaming ? null : (
@@ -74,7 +69,7 @@ export function MessageBubble({ message, showLabel = true, index = 0 }: MessageB
       {message.timestamp && (
         <span
           className={cn(
-            'mt-1 text-[10px] tracking-wide text-kairos-text-muted/50 transition-opacity duration-300',
+            'mt-1 text-[10px] font-mono tracking-wide text-kairos-text-muted/40 transition-opacity duration-200 opacity-0 group-hover:opacity-100',
             isUser ? 'mr-1 text-right' : 'ml-10 text-left'
           )}
         >

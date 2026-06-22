@@ -63,7 +63,7 @@ interface KairosState {
   rejectMcpConsent: () => void
 
   btwOpen: boolean
-  btwMessages: Array<{ role: 'user' | 'assistant'; content: string; status?: 'streaming' | 'complete' | 'failed'; timestamp?: number }>
+  btwMessages: Record<string, Array<{ role: 'user' | 'assistant'; content: string; status?: 'streaming' | 'complete' | 'failed'; timestamp?: number }>>
   btwStreaming: boolean
   btwIncludeContext: boolean
   btwModel: string
@@ -179,7 +179,7 @@ export const useKairosStore = create<KairosState>((set, get) => ({
     }
   },
   btwOpen: false,
-  btwMessages: [],
+  btwMessages: {},
   btwStreaming: false,
   btwIncludeContext: true,
   btwModel: 'auto',
@@ -229,11 +229,15 @@ export const useKairosStore = create<KairosState>((set, get) => ({
   setBtwOpen: (btwOpen) => set({ btwOpen }),
   setBtwIncludeContext: (btwIncludeContext) => set({ btwIncludeContext }),
   setBtwModel: (btwModel) => set({ btwModel }),
-  clearBtwChat: () => set({ btwMessages: [], btwStreaming: false }),
+  clearBtwChat: () => set((s) => {
+    const convId = s.activeConversationId ?? 'default'
+    return { btwMessages: { ...s.btwMessages, [convId]: [] }, btwStreaming: false }
+  }),
   cancelBtwMessage: () => {
     wsClient.cancelBtwMessage()
     set((s) => {
-      const msgs = [...s.btwMessages]
+      const convId = s.activeConversationId ?? 'default'
+      const msgs = [...(s.btwMessages[convId] ?? [])]
       if (msgs.length > 0) {
         const last = msgs[msgs.length - 1]
         if (last.role === 'assistant' && last.status === 'streaming') {
@@ -241,25 +245,25 @@ export const useKairosStore = create<KairosState>((set, get) => ({
           last.content += ' [Stopped]'
         }
       }
-      return { btwMessages: msgs, btwStreaming: false }
+      return { btwMessages: { ...s.btwMessages, [convId]: msgs }, btwStreaming: false }
     })
   },
   sendBtwMessage: (text) => {
     const trimmed = text.trim()
     if (!trimmed || get().btwStreaming) return
 
+    const convId = get().activeConversationId ?? 'default'
     const userMsg = { role: 'user' as const, content: trimmed, timestamp: Date.now() }
     const assistantMsg = { role: 'assistant' as const, content: '', status: 'streaming' as const, timestamp: Date.now() }
-    
-    // Calculate new messages list directly
-    const nextBtwMessages = [...get().btwMessages, userMsg, assistantMsg]
-    
-    set({
-      btwMessages: nextBtwMessages,
-      btwStreaming: true
-    })
 
-    // Compile history from nextBtwMessages to avoid reading stale state
+    const currentMsgs = get().btwMessages[convId] ?? []
+    const nextBtwMessages = [...currentMsgs, userMsg, assistantMsg]
+
+    set((s) => ({
+      btwMessages: { ...s.btwMessages, [convId]: nextBtwMessages },
+      btwStreaming: true
+    }))
+
     const history = nextBtwMessages.slice(0, -1).map(m => ({ role: m.role, content: m.content }))
 
     wsClient.sendBtwMessage({
@@ -516,7 +520,8 @@ export const useKairosStore = create<KairosState>((set, get) => ({
     const unsubs = [
       wsClient.on('btw_chunk', ({ chunk, isComplete, error }) => {
         set((s) => {
-          const msgs = [...s.btwMessages]
+          const convId = s.activeConversationId ?? 'default'
+          const msgs = [...(s.btwMessages[convId] ?? [])]
           if (msgs.length === 0) return {}
           const last = msgs[msgs.length - 1]
           if (last.role !== 'assistant') return {}
@@ -524,16 +529,16 @@ export const useKairosStore = create<KairosState>((set, get) => ({
           if (error) {
             last.content = `Error: ${error}`
             last.status = 'failed' as const
-            return { btwMessages: msgs, btwStreaming: false }
+            return { btwMessages: { ...s.btwMessages, [convId]: msgs }, btwStreaming: false }
           }
 
           if (isComplete) {
             last.status = 'complete' as const
-            return { btwMessages: msgs, btwStreaming: false }
+            return { btwMessages: { ...s.btwMessages, [convId]: msgs }, btwStreaming: false }
           }
 
           last.content += chunk
-          return { btwMessages: msgs }
+          return { btwMessages: { ...s.btwMessages, [convId]: msgs } }
         })
       }),
       wsClient.on('connection', ({ status }) => {

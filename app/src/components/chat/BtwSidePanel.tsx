@@ -16,7 +16,9 @@ import { StreamingIndicator } from '@/components/chat/StreamingIndicator'
 
 export function BtwSidePanel() {
   const btwOpen = useKairosStore((s) => s.btwOpen)
-  const btwMessages = useKairosStore((s) => s.btwMessages)
+  const activeConversationId = useKairosStore((s) => s.activeConversationId)
+  const btwMessagesRecord = useKairosStore((s) => s.btwMessages)
+  const btwMessages = btwMessagesRecord[activeConversationId ?? 'default'] ?? []
   const btwStreaming = useKairosStore((s) => s.btwStreaming)
   const btwIncludeContext = useKairosStore((s) => s.btwIncludeContext)
   const btwModel = useKairosStore((s) => s.btwModel)

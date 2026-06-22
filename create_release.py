@@ -266,20 +266,10 @@ def main():
     # 4. Rename electron.exe
     rename_executable()
     
-    # 5. Convert transparent Echo Double K logo to ICO and apply it
-    # We will search for transparent double K PNG first
-    brain_dir = r"C:\Users\Default.L-HCG-9FVVGS3\.gemini\antigravity-ide\brain\36f42437-6c30-4a0b-bfa9-90ed179820b9"
-    logo_png = None
-    
-    # Priority: transparent echo double K -> raw echo double K -> concept A monogram
-    prefixes = ["concept_echo_double_k_transparent", "concept_echo_double_k_", "concept_a_monogram_"]
-    for prefix in prefixes:
-        for file in os.listdir(brain_dir):
-            if file.startswith(prefix) and file.endswith(".png"):
-                logo_png = os.path.join(brain_dir, file)
-                break
-        if logo_png:
-            break
+    # 5. Convert logo PNG to ICO and apply it
+    logo_png = os.path.join(SRC_DIR, "app", "public", "logo.png")
+    if not os.path.exists(logo_png):
+        logo_png = None
             
     ico_path = None
     if logo_png:
