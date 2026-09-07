@@ -143,11 +143,18 @@ export function BtwSidePanel() {
               value={btwModel}
               onChange={(e) => setBtwModel(e.target.value)}
               className="bg-kairos-bg-deep/80 text-kairos-text border border-kairos-border/40 rounded px-2 py-1 text-xs focus:outline-none focus:border-kairos-accent/50 cursor-pointer max-w-[150px]"
+              style={{ backgroundColor: '#020617', color: '#f1f5f9' }}
             >
-              <option value="auto" className="bg-kairos-bg-deep text-kairos-text">Auto-Select</option>
-              <option value="zai-glm-4.7" className="bg-kairos-bg-deep text-kairos-text">GLM 4.7</option>
-              <option value="openai/gpt-oss-120b" className="bg-kairos-bg-deep text-kairos-text">GPT-OSS 120B</option>
-              <option value="mistral-large-latest" className="bg-kairos-bg-deep text-kairos-text">Mistral Large</option>
+              <option value="auto" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Auto-Select</option>
+              <option value="zai-glm-4.7" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">GLM 4.7</option>
+              <option value="openai/gpt-oss-120b" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">GPT-OSS 120B</option>
+              <option value="mistral-large-latest" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Mistral Large</option>
+              <option value="nvidia/nemotron-3-super-120b-a12b:free" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Nemotron 3 Super (Free)</option>
+              <option value="nvidia/nemotron-3-ultra-550b-a55b" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Nemotron 3 Ultra</option>
+              <option value="poolside/laguna-xs.2:free" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Laguna XS (Free)</option>
+              <option value="poolside/laguna-xs.2" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Laguna XS</option>
+              <option value="poolside/laguna-m.1:free" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Laguna M.1 (Free)</option>
+              <option value="poolside/laguna-m.1" style={{ backgroundColor: '#020617', color: '#f1f5f9' }} className="bg-kairos-bg-deep text-kairos-text">Laguna M.1</option>
             </select>
           </div>
 

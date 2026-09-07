@@ -424,7 +424,12 @@ class KAIROSRouter:
         # BTW Selectable Models
         "mistral-large-latest":         [("mistral", "mistral-large-latest")],
         "DeepSeek-V3.1":                [("deepseek", "deepseek-chat")],
-        "poolside/laguna-xs.2:free":    [("openrouter", "poolside/laguna-xs.2:free")],
+        "poolside/laguna-xs.2":         [("openrouter", "poolside/laguna-xs.2")],
+        "poolside/laguna-xs.2:free":    [("openrouter", "poolside/laguna-xs.2:free"), ("openrouter", "poolside/laguna-xs.2")],
+        "poolside/laguna-m.1":          [("openrouter", "poolside/laguna-m.1")],
+        "poolside/laguna-m.1:free":     [("openrouter", "poolside/laguna-m.1:free"), ("openrouter", "poolside/laguna-m.1")],
+        "nvidia/nemotron-3-super-120b-a12b:free": [("openrouter", "nvidia/nemotron-3-super-120b-a12b:free"), ("nim", "nvidia/nemotron-3-super-120b-a12b")],
+        "nvidia/nemotron-3-ultra-550b-a55b":       [("openrouter", "nvidia/nemotron-3-ultra-550b-a55b"), ("nim", "nvidia/nemotron-3-ultra-550b-a55b")],
     }
 
     ROLE_CHAINS: Dict[str, List[str]] = {

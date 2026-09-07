@@ -7,6 +7,7 @@ export default {
       colors: {
         kairos: {
           bg: 'hsl(var(--kairos-bg))',
+          'bg-deep': 'hsl(var(--kairos-bg-deep))',
           surface: 'hsl(var(--kairos-surface))',
           'surface-elevated': 'hsl(var(--kairos-surface-elevated))',
           border: 'hsl(var(--kairos-border))',

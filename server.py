@@ -718,9 +718,7 @@ class WebSocketSession:
 
             # Setup models for Council Mode
             model_a = "mistral-large-latest"
-            model_b = "openai/gpt-oss-120b"
-            if not os.environ.get("GROQ_KEYS") and not os.environ.get("GROQ_API_KEY") and not os.environ.get("CEREBRAS_KEYS") and not os.environ.get("CEREBRAS_API_KEY"):
-                model_b = "deepseek-ai/deepseek-v4-pro"
+            model_b = "poolside/laguna-m.1"
 
             response = None
             used_tools = False
@@ -784,7 +782,7 @@ class WebSocketSession:
                 ]
                 
                 loop_messages = synth_messages
-                model_name = "mistral-large-latest"
+                model_name = "nvidia/nemotron-3-ultra-550b-a55b"
                 
                 if available_tools:
                     try:
