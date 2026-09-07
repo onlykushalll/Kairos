@@ -52,3 +52,11 @@ context.md
 working_models.md
 doctor_diagnostics.json
 diagnostics_report.md
+
+
+# AI & Session residue
+.claude/
+.codex/
+*.handoff.md
+app/ORIGINAL_REQUEST.md
+app/ .agents/
